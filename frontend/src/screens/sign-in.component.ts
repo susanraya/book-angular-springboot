@@ -3,6 +3,8 @@
 import { Component, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
+import { api } from "@/api/client";
+import { setSessionToken } from "@/lib/api";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -239,7 +241,7 @@ export default class Screen extends ScreenBase {
     return "";
   });
 
-  submit() {
+  async submit() {
     if (this.submitting() || this.status() === "success") return;
 
     const address = this.email().trim();
@@ -266,16 +268,21 @@ export default class Screen extends ScreenBase {
     this.status.set("idle");
     this.submitting.set(true);
 
-    setTimeout(() => {
-      this.submitting.set(false);
-      if (secret.length >= 8) {
-        this.status.set("success");
-        setTimeout(() => this.navigate("shelves"), 700);
-      } else {
-        this.attempts.set(this.attempts() + 1);
-        this.status.set("error");
-        this.password.set("");
-      }
-    }, 800);
+    const { data, error } = await api.POST("/auth/sign-in", {
+      body: { email: address, password: secret },
+    });
+
+    this.submitting.set(false);
+
+    if (error) {
+      this.attempts.set(this.attempts() + 1);
+      this.status.set("error");
+      this.password.set("");
+      return;
+    }
+
+    setSessionToken(data.token);
+    this.status.set("success");
+    setTimeout(() => this.navigate("shelves"), 700);
   }
 }

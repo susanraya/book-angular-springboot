@@ -8,6 +8,9 @@ public enum ErrorCode {
   /** Sign-up submitted an email address that already has an account. */
   EMAIL_ALREADY_IN_USE(HttpStatus.CONFLICT, "An account already exists for this email address."),
 
+  /** Sign-in submitted an email that is not registered, or the wrong password for it. */
+  INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "The email or password is incorrect."),
+
   /** A request left a required field blank or otherwise failed validation. */
   VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "A required field is missing or invalid.");
 

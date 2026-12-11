@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Handlers for account sign-up. */
+/** Handlers for account sign-up and sign-in. */
 @RestController
 public class AuthController {
 
@@ -36,5 +36,23 @@ public class AuthController {
   @PostMapping("/auth/sign-up")
   public SignUpResponse postAuthSignUp(@Valid @RequestBody SignUpRequest body) {
     return authService.signUp(body);
+  }
+
+  /** Authenticate and establish a server-side session; returns an opaque token in the body. */
+  @Operation(
+      operationId = "post_auth_sign_in",
+      summary =
+          "Authenticate and establish a server-side session; returns an opaque token in the body.")
+  @ApiResponse(
+      responseCode = "400",
+      description = "A required field was left blank.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "The email or password is incorrect.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @PostMapping("/auth/sign-in")
+  public SignInResponse postAuthSignIn(@Valid @RequestBody SignInRequest body) {
+    return authService.signIn(body);
   }
 }

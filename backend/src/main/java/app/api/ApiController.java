@@ -21,16 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class ApiController {
 
-  /** Authenticate and establish a server-side session; returns an opaque token in the body. */
-  @Operation(
-      operationId = "post_auth_sign_in",
-      summary =
-          "Authenticate and establish a server-side session; returns an opaque token in the body.")
-  @PostMapping("/auth/sign-in")
-  public Map<String, String> postAuthSignIn() {
-    return Stubs.notImplemented("POST /auth/sign-in");
-  }
-
   /** Revoke the current session token on the server. */
   @Operation(
       operationId = "post_auth_sign_out",
