@@ -7,7 +7,11 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| Web SPA Hosting | AWS S3 + CloudFront | Static Angular 22 build | CDN edge, serverless | dev |
+| API Service | AWS App Runner | Spring Boot 4.1 on JVM (container) | 1 instance, auto-scale on request volume | dev |
+| Database | AWS RDS for PostgreSQL 16 | PostgreSQL 16 managed | Single instance with automated daily backups | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +19,12 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_Web_SPA_Hosting["Web SPA Hosting<br/>AWS S3 + CloudFront"]
+  n_API_Service["API Service<br/>AWS App Runner"]
+  n_Database["Database<br/>AWS RDS for PostgreSQL 16"]
+  n_Web_SPA_Hosting -->|"HTTPS"| n_API_Service
+  n_API_Service -->|"TLS (PostgreSQL wire)"| n_Database
+```
 <!-- sdlc:auto:end topology -->

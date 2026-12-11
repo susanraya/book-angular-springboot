@@ -2,6 +2,307 @@
 openapi: 3.1.0
 info:
   title: book-angular-springboot
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /auth/sign-in:
+    post:
+      summary: Authenticate and establish a server-side session; returns an opaque
+        token in the body.
+      description: Authenticate and establish a server-side session; returns an opaque
+        token in the body.
+      operationId: post_auth_sign_in
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password }'
+      responses:
+        '200':
+          description: 200 { token } or 401 email or password is incorrect
+  /auth/sign-out:
+    post:
+      summary: Revoke the current session token on the server.
+      description: Revoke the current session token on the server.
+      operationId: post_auth_sign_out
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: empty
+      responses:
+        '200':
+          description: 204 no content
+      security:
+      - bearerAuth: []
+  /auth/sign-up:
+    post:
+      summary: Create an account with email and password; rejects a duplicate email
+        and blank fields.
+      description: Create an account with email and password; rejects a duplicate
+        email and blank fields.
+      operationId: post_auth_sign_up
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ email, password }'
+      responses:
+        '200':
+          description: 201 { token } or 409 email already in use or 400 validation
+            error
+  /books/{bookId}:
+    patch:
+      summary: Edit an owned book's title and/or author (both remain required) and/or
+        toggle read status.
+      description: Edit an owned book's title and/or author (both remain required)
+        and/or toggle read status.
+      operationId: patch_books_bookid
+      parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ title?, author?, isRead? }'
+      responses:
+        '200':
+          description: 200 { id, title, author, isRead } or 400 or 404 not found
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Permanently delete an owned book.
+      description: Permanently delete an owned book.
+      operationId: delete_books_bookid
+      parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 no content or 404 not found
+      security:
+      - bearerAuth: []
+  /me:
+    get:
+      summary: Return the signed-in user's identity to confirm the session is valid.
+      description: Return the signed-in user's identity to confirm the session is
+        valid.
+      operationId: get_me
+      parameters: []
+      responses:
+        '200':
+          description: 200 { id, email } or 401
+      security:
+      - bearerAuth: []
+  /shelves:
+    get:
+      summary: List the signed-in user's own shelves.
+      description: List the signed-in user's own shelves.
+      operationId: get_shelves
+      parameters: []
+      responses:
+        '200':
+          description: 200 [ { id, name, createdAt, bookCount } ]
+      security:
+      - bearerAuth: []
+    post:
+      summary: Create a shelf; enforces 100-char limit and per-user name uniqueness.
+      description: Create a shelf; enforces 100-char limit and per-user name uniqueness.
+      operationId: post_shelves
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ name }'
+      responses:
+        '200':
+          description: 201 { id, name } or 409 name is taken or 400 validation error
+      security:
+      - bearerAuth: []
+  /shelves/{shelfId}:
+    patch:
+      summary: Rename an owned shelf under the same length and uniqueness rules.
+      description: Rename an owned shelf under the same length and uniqueness rules.
+      operationId: patch_shelves_shelfid
+      parameters:
+      - name: shelfId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ name }'
+      responses:
+        '200':
+          description: 200 { id, name } or 409 name is taken or 400 or 404 not found
+      security:
+      - bearerAuth: []
+    delete:
+      summary: Delete an owned shelf and cascade-delete its books.
+      description: Delete an owned shelf and cascade-delete its books.
+      operationId: delete_shelves_shelfid
+      parameters:
+      - name: shelfId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 204 no content or 404 not found
+      security:
+      - bearerAuth: []
+  /shelves/{shelfId}/books:
+    get:
+      summary: List books on an owned shelf newest-first with title, author and read
+        status.
+      description: List books on an owned shelf newest-first with title, author and
+        read status.
+      operationId: get_shelves_shelfid_books
+      parameters:
+      - name: shelfId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 [ { id, title, author, isRead, createdAt } ] or 404 not
+            found
+      security:
+      - bearerAuth: []
+    post:
+      summary: Add a book (title and author required) as not-read; enforces the per-shelf
+        limit.
+      description: Add a book (title and author required) as not-read; enforces the
+        per-shelf limit.
+      operationId: post_shelves_shelfid_books
+      parameters:
+      - name: shelfId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{ title, author }'
+      responses:
+        '200':
+          description: 201 { id, title, author, isRead } or 409 shelf is full or 400
+            validation error or 404 not found
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - token
+      - user_id
+      - created_at
+      - expires_at
+    shelves:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - name
+      - created_at
+    books:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        shelf_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        author:
+          type: string
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - shelf_id
+      - title
+      - author
+      - is_read
+      - created_at
