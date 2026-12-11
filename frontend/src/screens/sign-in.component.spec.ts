@@ -85,4 +85,24 @@ describe("Sign in screen", () => {
     expect(fixture.nativeElement.textContent).not.toContain("Signed in");
     expect(getSessionToken()).toBeNull();
   });
+
+  it("[AC-007] offers a control to reach the self-service sign-up form", async () => {
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll("button"),
+    );
+    const signUpButton = buttons.find((button) => button.textContent?.includes("Create account"));
+    expect(signUpButton).toBeTruthy();
+
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, "navigateByUrl");
+
+    signUpButton!.dispatchEvent(new Event("click"));
+    await fixture.whenStable();
+
+    expect(navigateSpy).toHaveBeenCalled();
+    expect(navigateSpy.mock.calls[0][0]).toContain("sign-up");
+  });
 });

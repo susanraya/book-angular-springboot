@@ -1,13 +1,18 @@
 package app.api;
 
 import app.Stubs;
+import app.auth.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -15,11 +20,17 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>Endpoints the approved API spec declares without naming a component that owns them.
  *
- * <p>Every handler is a stub returning a placeholder. The shape comes from the approved API spec;
- * the behaviour does not exist yet.
+ * <p>Every handler is a stub returning a placeholder, except those implemented for a completed work
+ * item. The shape comes from the approved API spec.
  */
 @RestController
 public class ApiController {
+
+  private final AuthService authService;
+
+  public ApiController(AuthService authService) {
+    this.authService = authService;
+  }
 
   /** Revoke the current session token on the server. */
   @Operation(
@@ -34,9 +45,14 @@ public class ApiController {
   @Operation(
       operationId = "get_me",
       summary = "Return the signed-in user's identity to confirm the session is valid.")
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @GetMapping("/me")
-  public Map<String, String> getMe() {
-    return Stubs.notImplemented("GET /me");
+  public MeResponse getMe(
+      @RequestHeader(value = "Authorization", required = false) String authorization) {
+    return authService.getMe(authorization);
   }
 
   /** List the signed-in user's own shelves. */

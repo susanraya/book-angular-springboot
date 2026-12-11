@@ -88,4 +88,32 @@ public class AuthService {
 
     return new SignInResponse(token);
   }
+
+  /**
+   * Resolves the signed-in user's identity from the {@code Authorization} header of a request.
+   *
+   * @throws ApiException with {@link ErrorCode#UNAUTHORIZED} when the header is missing, is not a
+   *     bearer token, or names a session that does not exist or has expired
+   */
+  public app.api.MeResponse getMe(String authorizationHeader) {
+    String token = extractBearerToken(authorizationHeader);
+    Session session =
+        sessionRepository
+            .findByToken(token)
+            .filter(s -> s.getExpiresAt().isAfter(LocalDateTime.now()))
+            .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+    User user = session.getUser();
+    return new app.api.MeResponse(user.getId(), user.getEmail());
+  }
+
+  private String extractBearerToken(String authorizationHeader) {
+    if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+      throw new ApiException(ErrorCode.UNAUTHORIZED);
+    }
+    String token = authorizationHeader.substring("Bearer ".length()).strip();
+    if (token.isEmpty()) {
+      throw new ApiException(ErrorCode.UNAUTHORIZED);
+    }
+    return token;
+  }
 }

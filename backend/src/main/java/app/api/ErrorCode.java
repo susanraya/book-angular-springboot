@@ -12,7 +12,10 @@ public enum ErrorCode {
   INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "The email or password is incorrect."),
 
   /** A request left a required field blank or otherwise failed validation. */
-  VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "A required field is missing or invalid.");
+  VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "A required field is missing or invalid."),
+
+  /** A request carried no session token, or one that is missing, expired or revoked. */
+  UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "A valid session is required.");
 
   private final HttpStatus status;
   private final String message;

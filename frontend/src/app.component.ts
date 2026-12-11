@@ -5,6 +5,7 @@ import SignInScreen from "@/screens/sign-in.component";
 import SignUpScreen from "@/screens/sign-up.component";
 import ShelvesScreen from "@/screens/shelves.component";
 import ShelfDetailScreen from "@/screens/shelf-detail.component";
+import { signedInGuard } from "@/lib/auth";
 
 /** The app's menu, drawn around every screen except the ones routed outside it. */
 @Component({
@@ -60,6 +61,7 @@ export const routes: Routes = [
   {
     path: "",
     component: AppShellComponent,
+    canActivate: [signedInGuard],
     children: [
       { path: "shelves", component: ShelvesScreen },
       { path: "shelf-detail", component: ShelfDetailScreen },
