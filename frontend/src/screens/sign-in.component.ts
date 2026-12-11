@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import { Component, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
@@ -201,74 +201,80 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
-  email = signal('');
-  password = signal('');
+  email = signal("");
+  password = signal("");
   showPassword = signal(false);
   submitting = signal(false);
-  status = signal('idle');
+  status = signal("idle");
   attempts = signal(0);
-  notice = signal('session-expired');
-  fieldErrors = signal({ email: '', password: '' });
+  notice = signal("session-expired");
+  fieldErrors = signal({ email: "", password: "" });
 
   spines = [
-    { id: 's1', w: '7px', h: '22px', o: 0.18 },
-    { id: 's2', w: '5px', h: '28px', o: 0.26 },
-    { id: 's3', w: '9px', h: '18px', o: 0.14 },
-    { id: 's4', w: '4px', h: '32px', o: 1 },
-    { id: 's5', w: '7px', h: '24px', o: 0.2 },
-    { id: 's6', w: '5px', h: '14px', o: 0.12 },
-    { id: 's7', w: '8px', h: '26px', o: 0.22 }
+    { id: "s1", w: "7px", h: "22px", o: 0.18 },
+    { id: "s2", w: "5px", h: "28px", o: 0.26 },
+    { id: "s3", w: "9px", h: "18px", o: 0.14 },
+    { id: "s4", w: "4px", h: "32px", o: 1 },
+    { id: "s5", w: "7px", h: "24px", o: 0.2 },
+    { id: "s6", w: "5px", h: "14px", o: 0.12 },
+    { id: "s7", w: "8px", h: "26px", o: 0.22 },
   ];
 
-  get hair() { return this.brand.primaryColor + '1F'; }
-  get strongHair() { return this.brand.primaryColor + '40'; }
-  get softTint() { return this.brand.primaryColor + '08'; }
+  get hair() {
+    return this.brand.primaryColor + "1F";
+  }
+  get strongHair() {
+    return this.brand.primaryColor + "40";
+  }
+  get softTint() {
+    return this.brand.primaryColor + "08";
+  }
 
   liveMessage = computed(() => {
-    if (this.submitting()) return 'Checking your email and password.';
-    if (this.status() === 'error') return 'Email or password is incorrect. Try again.';
-    if (this.status() === 'success') return 'Signed in. Opening your shelves.';
+    if (this.submitting()) return "Checking your email and password.";
+    if (this.status() === "error") return "Email or password is incorrect. Try again.";
+    if (this.status() === "success") return "Signed in. Opening your shelves.";
     const fe = this.fieldErrors();
-    if (fe.email || fe.password) return 'The form has an error. Check the highlighted field.';
-    return '';
+    if (fe.email || fe.password) return "The form has an error. Check the highlighted field.";
+    return "";
   });
 
   submit() {
-    if (this.submitting() || this.status() === 'success') return;
+    if (this.submitting() || this.status() === "success") return;
 
     const address = this.email().trim();
     const secret = this.password();
-    const errors = { email: '', password: '' };
+    const errors = { email: "", password: "" };
 
     if (!address) {
-      errors.email = 'Enter the email you signed up with.';
-    } else if (address.indexOf('@') < 1 || address.lastIndexOf('.') < address.indexOf('@')) {
-      errors.email = 'That address is missing an @ or a domain. Check for a typo.';
+      errors.email = "Enter the email you signed up with.";
+    } else if (address.indexOf("@") < 1 || address.lastIndexOf(".") < address.indexOf("@")) {
+      errors.email = "That address is missing an @ or a domain. Check for a typo.";
     }
     if (!secret) {
-      errors.password = 'Enter your password.';
+      errors.password = "Enter your password.";
     }
 
     this.fieldErrors.set(errors);
 
     if (errors.email || errors.password) {
-      this.status.set('idle');
+      this.status.set("idle");
       return;
     }
 
-    this.notice.set('');
-    this.status.set('idle');
+    this.notice.set("");
+    this.status.set("idle");
     this.submitting.set(true);
 
     setTimeout(() => {
       this.submitting.set(false);
       if (secret.length >= 8) {
-        this.status.set('success');
-        setTimeout(() => this.navigate('shelves'), 700);
+        this.status.set("success");
+        setTimeout(() => this.navigate("shelves"), 700);
       } else {
         this.attempts.set(this.attempts() + 1);
-        this.status.set('error');
-        this.password.set('');
+        this.status.set("error");
+        this.password.set("");
       }
     }, 800);
   }

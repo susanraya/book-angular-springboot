@@ -245,33 +245,33 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
-  email = 'susan.raya@quorq.ai';
+  email = "susan.raya@quorq.ai";
   maxBooks = 50;
-  today = '12 Dec 2026';
+  today = "12 Dec 2026";
   skeletons = [1, 2, 3, 4];
 
-  status = signal('ready');
+  status = signal("ready");
   stale = signal(true);
-  lastSynced = signal('08:14');
-  query = signal('');
-  newName = signal('');
-  formError = signal('');
+  lastSynced = signal("08:14");
+  query = signal("");
+  newName = signal("");
+  formError = signal("");
   notice = signal(null);
   editingId = signal(null);
-  editName = signal('');
-  editError = signal('');
+  editName = signal("");
+  editError = signal("");
   confirmingId = signal(null);
   nextId = signal(109);
 
   shelves = signal([
-    { id: 101, name: 'To read', books: 23, added: '28 Nov 2026', fresh: false },
-    { id: 102, name: 'Finished in 2026', books: 41, added: '3 Jan 2026', fresh: false },
-    { id: 103, name: 'Essays and letters', books: 50, added: '17 Mar 2026', fresh: false },
-    { id: 104, name: 'Cookbooks in the kitchen', books: 12, added: '9 Jul 2026', fresh: false },
-    { id: 105, name: 'Dutch fiction', books: 8, added: '21 Sep 2026', fresh: false },
-    { id: 106, name: 'Borrowed from Marta', books: 3, added: '2 Dec 2026', fresh: false },
-    { id: 107, name: 'History and maps', books: 17, added: '14 Oct 2026', fresh: false },
-    { id: 108, name: 'Audiobooks', books: 0, added: '8 Dec 2026', fresh: false }
+    { id: 101, name: "To read", books: 23, added: "28 Nov 2026", fresh: false },
+    { id: 102, name: "Finished in 2026", books: 41, added: "3 Jan 2026", fresh: false },
+    { id: 103, name: "Essays and letters", books: 50, added: "17 Mar 2026", fresh: false },
+    { id: 104, name: "Cookbooks in the kitchen", books: 12, added: "9 Jul 2026", fresh: false },
+    { id: 105, name: "Dutch fiction", books: 8, added: "21 Sep 2026", fresh: false },
+    { id: 106, name: "Borrowed from Marta", books: 3, added: "2 Dec 2026", fresh: false },
+    { id: 107, name: "History and maps", books: 17, added: "14 Oct 2026", fresh: false },
+    { id: 108, name: "Audiobooks", books: 0, added: "8 Dec 2026", fresh: false },
   ]);
 
   filtered = computed(() => {
@@ -284,30 +284,31 @@ export default class Screen extends ScreenBase {
 
   countLabel = computed(() => {
     const n = this.shelves().length;
-    return n === 1 ? '1 shelf' : n + ' shelves';
+    return n === 1 ? "1 shelf" : n + " shelves";
   });
 
   get hairline() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 38%, transparent)';
+    return "color-mix(in srgb, " + this.brand.neutralColor + " 38%, transparent)";
   }
 
   get hairlineSoft() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 20%, transparent)';
+    return "color-mix(in srgb, " + this.brand.neutralColor + " 20%, transparent)";
   }
 
   pct(books) {
     const v = Math.max(0, Math.min(100, Math.round((books / this.maxBooks) * 100)));
-    return v + '%';
+    return v + "%";
   }
 
   nameProblem(name, excludeId) {
-    if (!name) return 'Enter a name for the shelf.';
-    if (name.length > 100) return 'Shelf names are 100 characters or fewer. This one is ' + name.length + '.';
+    if (!name) return "Enter a name for the shelf.";
+    if (name.length > 100)
+      return "Shelf names are 100 characters or fewer. This one is " + name.length + ".";
     const clash = this.shelves().find(
-      (s) => s.id !== excludeId && s.name.trim().toLowerCase() === name.toLowerCase()
+      (s) => s.id !== excludeId && s.name.trim().toLowerCase() === name.toLowerCase(),
     );
-    if (clash) return 'That name is taken. You already have a shelf called ' + clash.name + '.';
-    return '';
+    if (clash) return "That name is taken. You already have a shelf called " + clash.name + ".";
+    return "";
   }
 
   createShelf() {
@@ -320,20 +321,20 @@ export default class Screen extends ScreenBase {
     const shelf = { id: this.nextId(), name: name, books: 0, added: this.today, fresh: true };
     this.nextId.set(this.nextId() + 1);
     this.shelves.set([shelf, ...this.shelves()]);
-    this.newName.set('');
-    this.formError.set('');
-    this.query.set('');
-    this.notice.set('Created ' + name + '. Open it to add the first book.');
+    this.newName.set("");
+    this.formError.set("");
+    this.query.set("");
+    this.notice.set("Created " + name + ". Open it to add the first book.");
   }
 
   focusCreate() {
-    const el = document.getElementById('shelf-name');
+    const el = document.getElementById("shelf-name");
     if (el) el.focus();
   }
 
   startRename(shelf) {
     this.confirmingId.set(null);
-    this.editError.set('');
+    this.editError.set("");
     this.editName.set(shelf.name);
     this.editingId.set(shelf.id);
   }
@@ -348,13 +349,15 @@ export default class Screen extends ScreenBase {
     const was = shelf.name;
     this.shelves.set(this.shelves().map((s) => (s.id === shelf.id ? { ...s, name: name } : s)));
     this.editingId.set(null);
-    this.editError.set('');
-    this.notice.set(was === name ? 'Name kept as ' + name + '.' : 'Renamed ' + was + ' to ' + name + '.');
+    this.editError.set("");
+    this.notice.set(
+      was === name ? "Name kept as " + name + "." : "Renamed " + was + " to " + name + ".",
+    );
   }
 
   cancelRename() {
     this.editingId.set(null);
-    this.editError.set('');
+    this.editError.set("");
   }
 
   askDelete(id) {
@@ -376,30 +379,30 @@ export default class Screen extends ScreenBase {
     this.confirmingId.set(null);
     this.notice.set(
       shelf.books > 0
-        ? 'Deleted ' + shelf.name + ' and its ' + shelf.books + ' books.'
-        : 'Deleted ' + shelf.name + '.'
+        ? "Deleted " + shelf.name + " and its " + shelf.books + " books."
+        : "Deleted " + shelf.name + ".",
     );
   }
 
   openShelf(shelf) {
-    this.navigate('shelf-detail');
+    this.navigate("shelf-detail");
   }
 
   signOut() {
-    this.navigate('sign-in');
+    this.navigate("sign-in");
   }
 
   refresh() {
-    this.status.set('loading');
+    this.status.set("loading");
     setTimeout(() => {
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       if (offline) {
-        this.status.set('error');
+        this.status.set("error");
         return;
       }
-      this.status.set('ready');
+      this.status.set("ready");
       this.stale.set(false);
-      this.lastSynced.set('09:41');
+      this.lastSynced.set("09:41");
     }, 700);
   }
 }
