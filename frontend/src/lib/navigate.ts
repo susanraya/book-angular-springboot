@@ -1,3 +1,6 @@
+/** The route slug of the Sign in screen, shared so a session check always lands there. */
+export const SIGN_IN_ROUTE = "sign-in";
+
 /**
  * `navigate(route)` in the preview moved between screens by their route slug. Here it is
  * real routing, so the slug the screen was written against becomes the path the router

@@ -36,9 +36,14 @@ public class ApiController {
   @Operation(
       operationId = "post_auth_sign_out",
       summary = "Revoke the current session token on the server.")
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @PostMapping("/auth/sign-out")
-  public Map<String, String> postAuthSignOut() {
-    return Stubs.notImplemented("POST /auth/sign-out");
+  public SignOutResponse postAuthSignOut(
+      @RequestHeader(value = "Authorization", required = false) String authorization) {
+    return authService.signOut(authorization);
   }
 
   /** Return the signed-in user's identity to confirm the session is valid. */

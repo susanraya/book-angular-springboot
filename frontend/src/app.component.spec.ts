@@ -5,8 +5,8 @@ import { api } from "@/api/client";
 
 import { AppComponent, routes } from "./app.component";
 
-vi.mock("@/api/client", () => ({
-  api: { GET: vi.fn() },
+vi.mock("@/api/client", async () => ({
+  api: (await import("@/lib/api-test-double")).apiTestDouble,
 }));
 
 describe("App", () => {

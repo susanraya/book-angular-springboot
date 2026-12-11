@@ -3,6 +3,8 @@
 import { Component, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -388,8 +390,16 @@ export default class Screen extends ScreenBase {
     this.navigate("shelf-detail");
   }
 
-  signOut() {
-    this.navigate("sign-in");
+  async signOut() {
+    // AC-008: end the session on the server, clear it locally so no later call is sent
+    // with it, then return to sign-in regardless of whether the server call succeeded --
+    // the user asked to leave this account, so a network error must not strand them here.
+    try {
+      await api.POST("/auth/sign-out");
+    } finally {
+      clearSessionToken();
+      this.navigate("sign-in");
+    }
   }
 
   refresh() {

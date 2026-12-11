@@ -96,14 +96,30 @@ public class AuthService {
    *     bearer token, or names a session that does not exist or has expired
    */
   public app.api.MeResponse getMe(String authorizationHeader) {
-    String token = extractBearerToken(authorizationHeader);
-    Session session =
-        sessionRepository
-            .findByToken(token)
-            .filter(s -> s.getExpiresAt().isAfter(LocalDateTime.now()))
-            .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+    Session session = requireValidSession(authorizationHeader);
     User user = session.getUser();
     return new app.api.MeResponse(user.getId(), user.getEmail());
+  }
+
+  /**
+   * Revokes the session named by the {@code Authorization} header so it can no longer be used to
+   * access protected data.
+   *
+   * @throws ApiException with {@link ErrorCode#UNAUTHORIZED} when the header is missing, is not a
+   *     bearer token, or names a session that does not exist or has expired
+   */
+  public app.api.SignOutResponse signOut(String authorizationHeader) {
+    Session session = requireValidSession(authorizationHeader);
+    sessionRepository.delete(session);
+    return new app.api.SignOutResponse(true);
+  }
+
+  private Session requireValidSession(String authorizationHeader) {
+    String token = extractBearerToken(authorizationHeader);
+    return sessionRepository
+        .findByToken(token)
+        .filter(s -> s.getExpiresAt().isAfter(LocalDateTime.now()))
+        .orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
   }
 
   private String extractBearerToken(String authorizationHeader) {

@@ -265,6 +265,14 @@ export default class Screen extends ScreenBase {
   MAX = 50;
   skeleton = [1, 2, 3, 4];
 
+  constructor() {
+    super();
+    // AC-009: a saved URL or the back button into this screen must not show book
+    // data once the session has ended, even though the shared parent route stays
+    // active and its own guard does not run again.
+    void this.requireSession();
+  }
+
   activeShelf = signal("s1");
   loading = signal(false);
   lastSynced = signal("09:42");

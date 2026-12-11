@@ -6,8 +6,8 @@ import { clearSessionToken, getSessionToken } from "@/lib/api";
 
 import Screen from "./sign-in.component";
 
-vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn() },
+vi.mock("@/api/client", async () => ({
+  api: (await import("@/lib/api-test-double")).apiTestDouble,
 }));
 
 describe("Sign in screen", () => {

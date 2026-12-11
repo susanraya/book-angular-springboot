@@ -5,8 +5,8 @@ import { api } from "@/api/client";
 
 import Screen from "./sign-up.component";
 
-vi.mock("@/api/client", () => ({
-  api: { POST: vi.fn() },
+vi.mock("@/api/client", async () => ({
+  api: (await import("@/lib/api-test-double")).apiTestDouble,
 }));
 
 describe("Sign up screen", () => {
