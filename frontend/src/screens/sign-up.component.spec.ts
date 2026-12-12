@@ -51,6 +51,37 @@ describe("Sign up screen", () => {
     expect(fixture.nativeElement.textContent).toContain("Go to sign in");
   });
 
+  it("[AC-011] masks the password input by default", async () => {
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector("#password");
+    expect(input.type).toBe("password");
+  });
+
+  it("[AC-011] never retains or displays the plain-text password once the account is created", async () => {
+    const email = `reader.${crypto.randomUUID()}@example.com`;
+    const password = "a-strong-password";
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { id: "1", email, createdAt: "2026-01-01T00:00:00" },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    typeInto(fixture, "email", email);
+    typeInto(fixture, "password", password);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector("form").dispatchEvent(new Event("submit"));
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.password()).toBe("");
+    expect(fixture.nativeElement.textContent).not.toContain(password);
+  });
+
   it("[AC-002] shows the already-in-use message for a duplicate email", async () => {
     const email = `reader.${crypto.randomUUID()}@example.com`;
     vi.mocked(api.POST).mockResolvedValue({

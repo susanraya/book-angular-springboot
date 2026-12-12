@@ -13,6 +13,12 @@ vi.mock("@/api/client", async () => ({
 describe("My shelves screen", () => {
   beforeEach(() => {
     vi.mocked(api.POST).mockReset();
+    vi.mocked(api.GET).mockReset();
+    vi.mocked(api.GET).mockResolvedValue({
+      data: { email: "reader@example.com" },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
     setSessionToken(crypto.randomUUID());
     TestBed.configureTestingModule({ imports: [Screen], providers: [provideRouter([])] });
   });
@@ -65,6 +71,24 @@ describe("My shelves screen", () => {
     await fixture.whenStable();
 
     expect(getSessionToken()).toBeNull();
+    expect(navigateSpy).toHaveBeenCalled();
+    expect(navigateSpy.mock.calls[0][0]).toContain("sign-in");
+  });
+
+  it("[AC-010] redirects to sign-in and shows no shelf data once the session has expired", async () => {
+    vi.mocked(api.GET).mockResolvedValue({
+      data: undefined,
+      error: { code: "UNAUTHORIZED", message: "The session is invalid." },
+      response: { status: 401 } as Response,
+    });
+
+    const fixture = TestBed.createComponent(Screen);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, "navigateByUrl");
+
+    await fixture.whenStable();
+
+    expect(api.GET).toHaveBeenCalledWith("/me");
     expect(navigateSpy).toHaveBeenCalled();
     expect(navigateSpy.mock.calls[0][0]).toContain("sign-in");
   });

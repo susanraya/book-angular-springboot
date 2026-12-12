@@ -86,6 +86,38 @@ describe("Sign in screen", () => {
     expect(getSessionToken()).toBeNull();
   });
 
+  it("[AC-011] masks the password input by default", async () => {
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector("#signin-password");
+    expect(input.type).toBe("password");
+  });
+
+  it("[AC-011] never retains the plain-text password once sign-in succeeds", async () => {
+    const email = `reader.${crypto.randomUUID()}@example.com`;
+    const password = "a-correct-password";
+    const token = crypto.randomUUID();
+    vi.mocked(api.POST).mockResolvedValue({
+      data: { token },
+      error: undefined,
+      response: { status: 200 } as Response,
+    });
+
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    typeInto(fixture, "signin-email", email);
+    typeInto(fixture, "signin-password", password);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector("form").dispatchEvent(new Event("submit"));
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.password()).toBe("");
+    expect(fixture.nativeElement.textContent).not.toContain(password);
+  });
+
   it("[AC-007] offers a control to reach the self-service sign-up form", async () => {
     const fixture = TestBed.createComponent(Screen);
     await fixture.whenStable();

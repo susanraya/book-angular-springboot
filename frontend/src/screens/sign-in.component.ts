@@ -283,6 +283,9 @@ export default class Screen extends ScreenBase {
 
     setSessionToken(data.token);
     this.status.set("success");
+    // AC-011: the plain-text password has done its job once sign-in succeeds; it is
+    // never kept in memory, logged, or shown after this point.
+    this.password.set("");
     setTimeout(() => this.navigate("shelves"), 700);
   }
 }

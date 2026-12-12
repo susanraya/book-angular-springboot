@@ -319,5 +319,8 @@ export default class Screen extends ScreenBase {
 
     this.createdEmail.set(address);
     this.done.set(true);
+    // AC-011: the plain-text password has done its job once the account is created; it
+    // is never kept in memory, logged, or shown after this point.
+    this.password.set("");
   }
 }

@@ -247,6 +247,14 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
+  constructor() {
+    super();
+    // AC-010: a saved URL or the back button into this screen must not show shelf or
+    // book data once the session has expired or ended, even though the shared parent
+    // route stays active and its own guard does not run again.
+    void this.requireSession();
+  }
+
   email = "susan.raya@quorq.ai";
   maxBooks = 50;
   today = "12 Dec 2026";
