@@ -10,13 +10,18 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -94,6 +99,7 @@ public class ApiController {
       responseCode = "409",
       description = "The signed-in user already owns a shelf with this name.",
       content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ResponseStatus(HttpStatus.CREATED)
   @PostMapping("/shelves")
   public ShelfResponse postShelves(
       @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -142,8 +148,15 @@ public class ApiController {
   @Operation(
       operationId = "get_shelves_by_shelfid_books",
       summary = "List books on an owned shelf newest-first with title, author and read status.")
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @GetMapping("/shelves/{shelfId}/books")
-  public Map<String, String> getShelvesByShelfidBooks(@PathVariable("shelfId") String shelfId) {
+  public Map<String, String> getShelvesByShelfidBooks(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @PathVariable("shelfId") String shelfId) {
+    authService.requireUser(authorization);
     return Stubs.notImplemented("GET /shelves/{shelfId}/books");
   }
 
@@ -171,5 +184,25 @@ public class ApiController {
   @DeleteMapping("/books/{bookId}")
   public Map<String, String> deleteBooksByBookid(@PathVariable("bookId") String bookId) {
     return Stubs.notImplemented("DELETE /books/{bookId}");
+  }
+
+  /**
+   * Turns a shelf name validation failure (missing or over-long) into a single message that names
+   * both the required-name and the 100-character-limit rules, regardless of which one triggered it.
+   */
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ResponseEntity<ApiError> handleShelfNameValidation(MethodArgumentNotValidException ex) {
+    boolean namesShelfField =
+        ex.getBindingResult().getFieldErrors().stream()
+            .anyMatch(fieldError -> "name".equals(fieldError.getField()));
+    String message =
+        namesShelfField
+            ? "A shelf name is required and must be 100 characters or fewer."
+            : ex.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(org.springframework.validation.FieldError::getDefaultMessage)
+                .orElse(ErrorCode.VALIDATION_ERROR.getMessage());
+    return ResponseEntity.status(ErrorCode.VALIDATION_ERROR.getStatus())
+        .body(new ApiError(ErrorCode.VALIDATION_ERROR.name(), message));
   }
 }
