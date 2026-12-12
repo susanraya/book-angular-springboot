@@ -164,13 +164,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        SignUpRequest: {
-            email: string;
-            password: string;
+        ShelfRequest: {
+            name: string;
         };
         ApiError: {
             code?: string;
             message?: string;
+        };
+        SignUpRequest: {
+            email: string;
+            password: string;
         };
         SignInRequest: {
             email: string;
@@ -210,21 +213,43 @@ export interface operations {
     post_shelves: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShelfRequest"];
+            };
+        };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description The name is missing or longer than 100 characters. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description A valid session is required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The signed-in user already owns a shelf with this name. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

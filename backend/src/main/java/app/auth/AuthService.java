@@ -114,6 +114,16 @@ public class AuthService {
     return new app.api.SignOutResponse(true);
   }
 
+  /**
+   * Resolves the signed-in user from the {@code Authorization} header of a request.
+   *
+   * @throws ApiException with {@link ErrorCode#UNAUTHORIZED} when the header is missing, is not a
+   *     bearer token, or names a session that does not exist or has expired
+   */
+  public User requireUser(String authorizationHeader) {
+    return requireValidSession(authorizationHeader).getUser();
+  }
+
   private Session requireValidSession(String authorizationHeader) {
     String token = extractBearerToken(authorizationHeader);
     return sessionRepository

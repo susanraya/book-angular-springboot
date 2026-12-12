@@ -60,9 +60,9 @@ const template = `
                [(ngModel)]="newName"
                [attr.aria-invalid]="formError() ? 'true' : null"
                [attr.aria-describedby]="formError() ? 'create-error' : null" />
-        <button uiButton type="submit" size="sm" class="min-h-[44px] sm:w-44">
+        <button uiButton type="submit" size="sm" class="min-h-[44px] sm:w-44" [disabled]="creating()">
           <ui-icon name="Plus" class="h-4 w-4 mr-2" aria-hidden="true"></ui-icon>
-          Create shelf
+          {{ creating() ? 'Creating…' : 'Create shelf' }}
         </button>
       </div>
       @if (formError()) {
@@ -266,6 +266,7 @@ export default class Screen extends ScreenBase {
   query = signal("");
   newName = signal("");
   formError = signal("");
+  creating = signal(false);
   notice = signal(null);
   editingId = signal(null);
   editName = signal("");
@@ -321,15 +322,34 @@ export default class Screen extends ScreenBase {
     return "";
   }
 
-  createShelf() {
+  async createShelf() {
     const name = this.newName().trim();
-    const problem = this.nameProblem(name, null);
-    if (problem) {
-      this.formError.set(problem);
+    // AC-014: an empty name or one over 100 characters never reaches the server.
+    if (!name) {
+      this.formError.set("Enter a name for the shelf.");
       return;
     }
-    const shelf = { id: this.nextId(), name: name, books: 0, added: this.today, fresh: true };
-    this.nextId.set(this.nextId() + 1);
+    if (name.length > 100) {
+      this.formError.set(
+        "Shelf names are 100 characters or fewer. This one is " + name.length + ".",
+      );
+      return;
+    }
+
+    this.creating.set(true);
+    this.formError.set("");
+    const { data, error } = await api.POST("/shelves", { body: { name } });
+    this.creating.set(false);
+
+    if (error) {
+      // AC-013: the server enforces per-user name uniqueness; surface its message,
+      // which names the clash ("You already have a shelf with this name.").
+      this.formError.set(error.message || "That name is taken.");
+      return;
+    }
+
+    // AC-012: the created shelf, owned by the signed-in user, appears in the list.
+    const shelf = { id: data.id, name: data.name, books: 0, added: this.today, fresh: true };
     this.shelves.set([shelf, ...this.shelves()]);
     this.newName.set("");
     this.formError.set("");

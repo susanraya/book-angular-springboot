@@ -2,16 +2,19 @@ package app.api;
 
 import app.Stubs;
 import app.auth.AuthService;
+import app.shelves.ShelfService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApiController {
 
   private final AuthService authService;
+  private final ShelfService shelfService;
 
-  public ApiController(AuthService authService) {
+  public ApiController(AuthService authService, ShelfService shelfService) {
     this.authService = authService;
+    this.shelfService = shelfService;
   }
 
   /** Revoke the current session token on the server. */
@@ -71,9 +76,23 @@ public class ApiController {
   @Operation(
       operationId = "post_shelves",
       summary = "Create a shelf; enforces 100-char limit and per-user name uniqueness.")
+  @ApiResponse(
+      responseCode = "400",
+      description = "The name is missing or longer than 100 characters.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "409",
+      description = "The signed-in user already owns a shelf with this name.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @PostMapping("/shelves")
-  public Map<String, String> postShelves() {
-    return Stubs.notImplemented("POST /shelves");
+  public ShelfResponse postShelves(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @Valid @RequestBody ShelfRequest body) {
+    return shelfService.createShelf(authorization, body);
   }
 
   /** Rename an owned shelf under the same length and uniqueness rules. */
