@@ -66,6 +66,36 @@ public class ShelfService {
         .toList();
   }
 
+  /**
+   * Renames the shelf identified by {@code shelfId}, owned by the user the {@code Authorization}
+   * header names, under the same length and uniqueness rules as creation.
+   *
+   * @throws ApiException with {@link ErrorCode#UNAUTHORIZED} when the session is missing or invalid
+   * @throws ApiException with {@link ErrorCode#SHELF_NOT_FOUND} when the shelf does not exist, or
+   *     is not owned by the signed-in user
+   * @throws ApiException with {@link ErrorCode#SHELF_NAME_TAKEN} when the user already owns another
+   *     shelf with this name
+   */
+  public ShelfResponse renameShelf(
+      String authorizationHeader, String shelfId, ShelfRequest request) {
+    User user = authService.requireUser(authorizationHeader);
+    Shelve shelve =
+        shelveRepository
+            .findByIdAndUserId(shelfId, user.getId())
+            .orElseThrow(() -> new ApiException(ErrorCode.SHELF_NOT_FOUND));
+
+    String name = request.name().strip();
+
+    if (!name.equalsIgnoreCase(shelve.getName())
+        && shelveRepository.existsByUserIdAndNameIgnoreCase(user.getId(), name)) {
+      throw new ApiException(ErrorCode.SHELF_NAME_TAKEN);
+    }
+
+    shelve.setName(name);
+    Shelve saved = shelveRepository.save(shelve);
+    return toResponse(saved);
+  }
+
   private ShelfResponse toResponse(Shelve shelve) {
     return new ShelfResponse(
         shelve.getId(), shelve.getName(), shelve.getUser().getId(), shelve.getCreatedAt());

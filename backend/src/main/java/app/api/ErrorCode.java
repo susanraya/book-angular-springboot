@@ -18,7 +18,10 @@ public enum ErrorCode {
   UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "A valid session is required."),
 
   /** A shelf was created or renamed with a name the same user already has on another shelf. */
-  SHELF_NAME_TAKEN(HttpStatus.CONFLICT, "You already have a shelf with this name.");
+  SHELF_NAME_TAKEN(HttpStatus.CONFLICT, "You already have a shelf with this name."),
+
+  /** The shelf does not exist, or exists but is not owned by the signed-in user. */
+  SHELF_NOT_FOUND(HttpStatus.NOT_FOUND, "No such shelf.");
 
   private final HttpStatus status;
   private final String message;

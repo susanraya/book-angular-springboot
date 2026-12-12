@@ -347,17 +347,6 @@ export default class Screen extends ScreenBase {
     this.lastSynced.set(this.formatTime(new Date()));
   }
 
-  nameProblem(name, excludeId) {
-    if (!name) return "Enter a name for the shelf.";
-    if (name.length > 100)
-      return "Shelf names are 100 characters or fewer. This one is " + name.length + ".";
-    const clash = this.shelves().find(
-      (s) => s.id !== excludeId && s.name.trim().toLowerCase() === name.toLowerCase(),
-    );
-    if (clash) return "That name is taken. You already have a shelf called " + clash.name + ".";
-    return "";
-  }
-
   async createShelf() {
     const name = this.newName().trim();
     // AC-014: an empty name or one over 100 characters never reaches the server.
@@ -405,19 +394,44 @@ export default class Screen extends ScreenBase {
     this.editingId.set(shelf.id);
   }
 
-  saveRename(shelf) {
+  renaming = signal(false);
+
+  async saveRename(shelf) {
     const name = this.editName().trim();
-    const problem = this.nameProblem(name, shelf.id);
-    if (problem) {
-      this.editError.set(problem);
+    // AC-020: an empty name or one over 100 characters never reaches the server.
+    if (!name) {
+      this.editError.set("Enter a name for the shelf.");
       return;
     }
+    if (name.length > 100) {
+      this.editError.set(
+        "Shelf names are 100 characters or fewer. This one is " + name.length + ".",
+      );
+      return;
+    }
+
     const was = shelf.name;
-    this.shelves.set(this.shelves().map((s) => (s.id === shelf.id ? { ...s, name: name } : s)));
+    this.renaming.set(true);
+    this.editError.set("");
+    const { data, error } = await api.PATCH("/shelves/{shelfId}", {
+      params: { path: { shelfId: shelf.id } },
+      body: { name },
+    });
+    this.renaming.set(false);
+
+    if (error) {
+      // AC-019: the server enforces per-user name uniqueness; surface its message.
+      this.editError.set(error.message || "That name is taken.");
+      return;
+    }
+
+    // AC-018: the renamed shelf's new name is shown in the shelves list.
+    const newName = data?.name ?? name;
+    this.shelves.set(this.shelves().map((s) => (s.id === shelf.id ? { ...s, name: newName } : s)));
     this.editingId.set(null);
     this.editError.set("");
     this.notice.set(
-      was === name ? "Name kept as " + name + "." : "Renamed " + was + " to " + name + ".",
+      was === newName ? "Name kept as " + newName + "." : "Renamed " + was + " to " + newName + ".",
     );
   }
 

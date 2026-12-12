@@ -105,9 +105,28 @@ public class ApiController {
   @Operation(
       operationId = "patch_shelves_by_shelfid",
       summary = "Rename an owned shelf under the same length and uniqueness rules.")
+  @ApiResponse(
+      responseCode = "400",
+      description = "The name is missing or longer than 100 characters.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "404",
+      description = "The shelf does not exist, or is not owned by the signed-in user.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "409",
+      description = "The signed-in user already owns another shelf with this name.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @PatchMapping("/shelves/{shelfId}")
-  public Map<String, String> patchShelvesByShelfid(@PathVariable("shelfId") String shelfId) {
-    return Stubs.notImplemented("PATCH /shelves/{shelfId}");
+  public ShelfResponse patchShelvesByShelfid(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @PathVariable("shelfId") String shelfId,
+      @Valid @RequestBody ShelfRequest body) {
+    return shelfService.renameShelf(authorization, shelfId, body);
   }
 
   /** Delete an owned shelf and cascade-delete its books. */
