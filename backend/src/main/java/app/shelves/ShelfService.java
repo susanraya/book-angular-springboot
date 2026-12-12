@@ -9,6 +9,7 @@ import app.model.Shelve;
 import app.model.ShelveRepository;
 import app.model.User;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -51,6 +52,18 @@ public class ShelfService {
 
     Shelve saved = shelveRepository.save(shelve);
     return toResponse(saved);
+  }
+
+  /**
+   * Lists the shelves owned by the user the {@code Authorization} header names, oldest first.
+   *
+   * @throws ApiException with {@link ErrorCode#UNAUTHORIZED} when the session is missing or invalid
+   */
+  public List<ShelfResponse> listShelves(String authorizationHeader) {
+    User user = authService.requireUser(authorizationHeader);
+    return shelveRepository.findByUserIdOrderByCreatedAtAsc(user.getId()).stream()
+        .map(this::toResponse)
+        .toList();
   }
 
   private ShelfResponse toResponse(Shelve shelve) {

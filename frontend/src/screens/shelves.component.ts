@@ -253,6 +253,9 @@ export default class Screen extends ScreenBase {
     // book data once the session has expired or ended, even though the shared parent
     // route stays active and its own guard does not run again.
     void this.requireSession();
+    // AC-016, AC-017: load only the signed-in user's own shelves, whether that is
+    // several, one or none.
+    void this.loadShelves();
   }
 
   email = "susan.raya@quorq.ai";
@@ -260,9 +263,9 @@ export default class Screen extends ScreenBase {
   today = "12 Dec 2026";
   skeletons = [1, 2, 3, 4];
 
-  status = signal("ready");
-  stale = signal(true);
-  lastSynced = signal("08:14");
+  status = signal("loading");
+  stale = signal(false);
+  lastSynced = signal("");
   query = signal("");
   newName = signal("");
   formError = signal("");
@@ -274,16 +277,9 @@ export default class Screen extends ScreenBase {
   confirmingId = signal(null);
   nextId = signal(109);
 
-  shelves = signal([
-    { id: 101, name: "To read", books: 23, added: "28 Nov 2026", fresh: false },
-    { id: 102, name: "Finished in 2026", books: 41, added: "3 Jan 2026", fresh: false },
-    { id: 103, name: "Essays and letters", books: 50, added: "17 Mar 2026", fresh: false },
-    { id: 104, name: "Cookbooks in the kitchen", books: 12, added: "9 Jul 2026", fresh: false },
-    { id: 105, name: "Dutch fiction", books: 8, added: "21 Sep 2026", fresh: false },
-    { id: 106, name: "Borrowed from Marta", books: 3, added: "2 Dec 2026", fresh: false },
-    { id: 107, name: "History and maps", books: 17, added: "14 Oct 2026", fresh: false },
-    { id: 108, name: "Audiobooks", books: 0, added: "8 Dec 2026", fresh: false },
-  ]);
+  // AC-016, AC-017: the signed-in user's own shelves, fetched from the server; an
+  // empty list is a real state (no shelves yet), not a loading placeholder.
+  shelves = signal([]);
 
   filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
@@ -309,6 +305,46 @@ export default class Screen extends ScreenBase {
   pct(books) {
     const v = Math.max(0, Math.min(100, Math.round((books / this.maxBooks) * 100)));
     return v + "%";
+  }
+
+  formatDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  formatTime(d) {
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  async loadShelves() {
+    // AC-016: the server scopes this list to the signed-in user, so whatever it
+    // returns is shown as-is -- never any shelf belonging to another user.
+    this.status.set("loading");
+    const { data, error } = await api.GET("/shelves");
+    if (error) {
+      this.status.set("error");
+      return;
+    }
+    const list = (Array.isArray(data) ? data : []) as Array<{
+      id: string;
+      name: string;
+      createdAt?: string;
+    }>;
+    // AC-017: an empty list here renders the empty state, not an error.
+    this.shelves.set(
+      list.map((s) => ({
+        id: s.id,
+        name: s.name,
+        books: 0,
+        added: this.formatDate(s.createdAt),
+        fresh: false,
+      })),
+    );
+    this.status.set("ready");
+    this.stale.set(false);
+    this.lastSynced.set(this.formatTime(new Date()));
   }
 
   nameProblem(name, excludeId) {
@@ -431,16 +467,6 @@ export default class Screen extends ScreenBase {
   }
 
   refresh() {
-    this.status.set("loading");
-    setTimeout(() => {
-      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-      if (offline) {
-        this.status.set("error");
-        return;
-      }
-      this.status.set("ready");
-      this.stale.set(false);
-      this.lastSynced.set("09:41");
-    }, 700);
+    void this.loadShelves();
   }
 }

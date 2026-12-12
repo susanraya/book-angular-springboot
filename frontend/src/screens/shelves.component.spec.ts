@@ -10,17 +10,88 @@ vi.mock("@/api/client", async () => ({
   api: (await import("@/lib/api-test-double")).apiTestDouble,
 }));
 
+function mockGet(byPath: Record<string, unknown>) {
+  vi.mocked(api.GET).mockImplementation(async (path: string) => {
+    if (path in byPath) return byPath[path] as never;
+    throw new Error("unexpected GET " + path);
+  });
+}
+
+const meOk = {
+  data: { email: "reader@example.com" },
+  error: undefined,
+  response: { status: 200 } as Response,
+};
+
 describe("My shelves screen", () => {
   beforeEach(() => {
     vi.mocked(api.POST).mockReset();
     vi.mocked(api.GET).mockReset();
-    vi.mocked(api.GET).mockResolvedValue({
-      data: { email: "reader@example.com" },
-      error: undefined,
-      response: { status: 200 } as Response,
+    mockGet({
+      "/me": meOk,
+      "/shelves": {
+        data: [],
+        error: undefined,
+        response: { status: 200 } as Response,
+      },
     });
     setSessionToken(crypto.randomUUID());
     TestBed.configureTestingModule({ imports: [Screen], providers: [provideRouter([])] });
+  });
+
+  it("[AC-016] shows only the signed-in user's own shelves", async () => {
+    mockGet({
+      "/me": meOk,
+      "/shelves": {
+        data: [
+          { id: "shelf-1", name: "To read", ownerId: "user-1", createdAt: "2026-11-28T00:00:00" },
+          {
+            id: "shelf-2",
+            name: "Finished in 2026",
+            ownerId: "user-1",
+            createdAt: "2026-01-03T00:00:00",
+          },
+        ],
+        error: undefined,
+        response: { status: 200 } as Response,
+      },
+    });
+
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    expect(api.GET).toHaveBeenCalledWith("/shelves");
+    expect(fixture.nativeElement.textContent).toContain("To read");
+    expect(fixture.nativeElement.textContent).toContain("Finished in 2026");
+    expect(fixture.nativeElement.textContent).not.toContain("No shelves yet");
+  });
+
+  it("[AC-017] shows an empty state inviting shelf creation when the user owns no shelves", async () => {
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    expect(api.GET).toHaveBeenCalledWith("/shelves");
+    expect(fixture.nativeElement.textContent).toContain("No shelves yet");
+    expect(fixture.nativeElement.textContent).toContain(
+      "A shelf is a named group, like To read or Finished in 2026. Create your first one and start adding books.",
+    );
+  });
+
+  it("[AC-017] shows an error state and no empty-state invitation when the shelves fail to load", async () => {
+    mockGet({
+      "/me": meOk,
+      "/shelves": {
+        data: undefined,
+        error: { code: "UNAUTHORIZED", message: "The session is invalid." },
+        response: { status: 401 } as Response,
+      },
+    });
+
+    const fixture = TestBed.createComponent(Screen);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain("Your shelves did not load");
+    expect(fixture.nativeElement.textContent).not.toContain("No shelves yet");
   });
 
   it("[AC-008] signs out, clears the session and returns to sign-in", async () => {
@@ -156,10 +227,17 @@ describe("My shelves screen", () => {
   });
 
   it("[AC-010] redirects to sign-in and shows no shelf data once the session has expired", async () => {
-    vi.mocked(api.GET).mockResolvedValue({
-      data: undefined,
-      error: { code: "UNAUTHORIZED", message: "The session is invalid." },
-      response: { status: 401 } as Response,
+    mockGet({
+      "/me": {
+        data: undefined,
+        error: { code: "UNAUTHORIZED", message: "The session is invalid." },
+        response: { status: 401 } as Response,
+      },
+      "/shelves": {
+        data: [],
+        error: undefined,
+        response: { status: 200 } as Response,
+      },
     });
 
     const fixture = TestBed.createComponent(Screen);
