@@ -21,7 +21,10 @@ public enum ErrorCode {
   SHELF_NAME_TAKEN(HttpStatus.CONFLICT, "You already have a shelf with this name."),
 
   /** The shelf does not exist, or exists but is not owned by the signed-in user. */
-  SHELF_NOT_FOUND(HttpStatus.NOT_FOUND, "No such shelf.");
+  SHELF_NOT_FOUND(HttpStatus.NOT_FOUND, "No such shelf."),
+
+  /** The book does not exist, or exists but is not owned by the signed-in user. */
+  BOOK_NOT_FOUND(HttpStatus.NOT_FOUND, "No such book.");
 
   private final HttpStatus status;
   private final String message;

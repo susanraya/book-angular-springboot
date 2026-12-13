@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Handlers for API.
@@ -174,9 +175,24 @@ public class ApiController {
       operationId = "patch_books_by_bookid",
       summary =
           "Edit an owned book's title and/or author (both remain required) and/or toggle read status.")
+  @ApiResponse(
+      responseCode = "400",
+      description = "The title or author is missing, or over the length limit.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "404",
+      description = "The book does not exist, or is not owned by the signed-in user.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @PatchMapping("/books/{bookId}")
-  public Map<String, String> patchBooksByBookid(@PathVariable("bookId") String bookId) {
-    return Stubs.notImplemented("PATCH /books/{bookId}");
+  public BookResponse patchBooksByBookid(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @PathVariable("bookId") String bookId,
+      @Valid @RequestBody BookRequest body) {
+    throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
   }
 
   /** Permanently delete an owned book. */
