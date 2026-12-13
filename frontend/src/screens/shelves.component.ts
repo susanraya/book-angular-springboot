@@ -3,6 +3,8 @@
 import { Component, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
+import { api } from "@/api/client";
+import { clearSessionToken } from "@/lib/api";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -58,9 +60,9 @@ const template = `
                [(ngModel)]="newName"
                [attr.aria-invalid]="formError() ? 'true' : null"
                [attr.aria-describedby]="formError() ? 'create-error' : null" />
-        <button uiButton type="submit" size="sm" class="min-h-[44px] sm:w-44">
+        <button uiButton type="submit" size="sm" class="min-h-[44px] sm:w-44" [disabled]="creating()">
           <ui-icon name="Plus" class="h-4 w-4 mr-2" aria-hidden="true"></ui-icon>
-          Create shelf
+          {{ creating() ? 'Creating…' : 'Create shelf' }}
         </button>
       </div>
       @if (formError()) {
@@ -245,34 +247,39 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
-  email = 'susan.raya@quorq.ai';
+  constructor() {
+    super();
+    // AC-010: a saved URL or the back button into this screen must not show shelf or
+    // book data once the session has expired or ended, even though the shared parent
+    // route stays active and its own guard does not run again.
+    void this.requireSession();
+    // AC-016, AC-017: load only the signed-in user's own shelves, whether that is
+    // several, one or none.
+    void this.loadShelves();
+  }
+
+  email = "susan.raya@quorq.ai";
   maxBooks = 50;
-  today = '12 Dec 2026';
+  today = "12 Dec 2026";
   skeletons = [1, 2, 3, 4];
 
-  status = signal('ready');
-  stale = signal(true);
-  lastSynced = signal('08:14');
-  query = signal('');
-  newName = signal('');
-  formError = signal('');
+  status = signal("loading");
+  stale = signal(false);
+  lastSynced = signal("");
+  query = signal("");
+  newName = signal("");
+  formError = signal("");
+  creating = signal(false);
   notice = signal(null);
   editingId = signal(null);
-  editName = signal('');
-  editError = signal('');
+  editName = signal("");
+  editError = signal("");
   confirmingId = signal(null);
   nextId = signal(109);
 
-  shelves = signal([
-    { id: 101, name: 'To read', books: 23, added: '28 Nov 2026', fresh: false },
-    { id: 102, name: 'Finished in 2026', books: 41, added: '3 Jan 2026', fresh: false },
-    { id: 103, name: 'Essays and letters', books: 50, added: '17 Mar 2026', fresh: false },
-    { id: 104, name: 'Cookbooks in the kitchen', books: 12, added: '9 Jul 2026', fresh: false },
-    { id: 105, name: 'Dutch fiction', books: 8, added: '21 Sep 2026', fresh: false },
-    { id: 106, name: 'Borrowed from Marta', books: 3, added: '2 Dec 2026', fresh: false },
-    { id: 107, name: 'History and maps', books: 17, added: '14 Oct 2026', fresh: false },
-    { id: 108, name: 'Audiobooks', books: 0, added: '8 Dec 2026', fresh: false }
-  ]);
+  // AC-016, AC-017: the signed-in user's own shelves, fetched from the server; an
+  // empty list is a real state (no shelves yet), not a loading placeholder.
+  shelves = signal([]);
 
   filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
@@ -284,77 +291,153 @@ export default class Screen extends ScreenBase {
 
   countLabel = computed(() => {
     const n = this.shelves().length;
-    return n === 1 ? '1 shelf' : n + ' shelves';
+    return n === 1 ? "1 shelf" : n + " shelves";
   });
 
   get hairline() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 38%, transparent)';
+    return "color-mix(in srgb, " + this.brand.neutralColor + " 38%, transparent)";
   }
 
   get hairlineSoft() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 20%, transparent)';
+    return "color-mix(in srgb, " + this.brand.neutralColor + " 20%, transparent)";
   }
 
   pct(books) {
     const v = Math.max(0, Math.min(100, Math.round((books / this.maxBooks) * 100)));
-    return v + '%';
+    return v + "%";
   }
 
-  nameProblem(name, excludeId) {
-    if (!name) return 'Enter a name for the shelf.';
-    if (name.length > 100) return 'Shelf names are 100 characters or fewer. This one is ' + name.length + '.';
-    const clash = this.shelves().find(
-      (s) => s.id !== excludeId && s.name.trim().toLowerCase() === name.toLowerCase()
-    );
-    if (clash) return 'That name is taken. You already have a shelf called ' + clash.name + '.';
-    return '';
+  formatDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
 
-  createShelf() {
-    const name = this.newName().trim();
-    const problem = this.nameProblem(name, null);
-    if (problem) {
-      this.formError.set(problem);
+  formatTime(d) {
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+
+  async loadShelves() {
+    // AC-016: the server scopes this list to the signed-in user, so whatever it
+    // returns is shown as-is -- never any shelf belonging to another user.
+    this.status.set("loading");
+    const { data, error } = await api.GET("/shelves");
+    if (error) {
+      this.status.set("error");
       return;
     }
-    const shelf = { id: this.nextId(), name: name, books: 0, added: this.today, fresh: true };
-    this.nextId.set(this.nextId() + 1);
+    const list = (Array.isArray(data) ? data : []) as Array<{
+      id: string;
+      name: string;
+      createdAt?: string;
+    }>;
+    // AC-017: an empty list here renders the empty state, not an error.
+    this.shelves.set(
+      list.map((s) => ({
+        id: s.id,
+        name: s.name,
+        books: 0,
+        added: this.formatDate(s.createdAt),
+        fresh: false,
+      })),
+    );
+    this.status.set("ready");
+    this.stale.set(false);
+    this.lastSynced.set(this.formatTime(new Date()));
+  }
+
+  async createShelf() {
+    const name = this.newName().trim();
+    // AC-014: an empty name or one over 100 characters never reaches the server.
+    if (!name) {
+      this.formError.set("Enter a name for the shelf.");
+      return;
+    }
+    if (name.length > 100) {
+      this.formError.set(
+        "Shelf names are 100 characters or fewer. This one is " + name.length + ".",
+      );
+      return;
+    }
+
+    this.creating.set(true);
+    this.formError.set("");
+    const { data, error } = await api.POST("/shelves", { body: { name } });
+    this.creating.set(false);
+
+    if (error) {
+      // AC-013: the server enforces per-user name uniqueness; surface its message,
+      // which names the clash ("You already have a shelf with this name.").
+      this.formError.set(error.message || "That name is taken.");
+      return;
+    }
+
+    // AC-012: the created shelf, owned by the signed-in user, appears in the list.
+    const shelf = { id: data.id, name: data.name, books: 0, added: this.today, fresh: true };
     this.shelves.set([shelf, ...this.shelves()]);
-    this.newName.set('');
-    this.formError.set('');
-    this.query.set('');
-    this.notice.set('Created ' + name + '. Open it to add the first book.');
+    this.newName.set("");
+    this.formError.set("");
+    this.query.set("");
+    this.notice.set("Created " + name + ". Open it to add the first book.");
   }
 
   focusCreate() {
-    const el = document.getElementById('shelf-name');
+    const el = document.getElementById("shelf-name");
     if (el) el.focus();
   }
 
   startRename(shelf) {
     this.confirmingId.set(null);
-    this.editError.set('');
+    this.editError.set("");
     this.editName.set(shelf.name);
     this.editingId.set(shelf.id);
   }
 
-  saveRename(shelf) {
+  renaming = signal(false);
+
+  async saveRename(shelf) {
     const name = this.editName().trim();
-    const problem = this.nameProblem(name, shelf.id);
-    if (problem) {
-      this.editError.set(problem);
+    // AC-020: an empty name or one over 100 characters never reaches the server.
+    if (!name) {
+      this.editError.set("Enter a name for the shelf.");
       return;
     }
+    if (name.length > 100) {
+      this.editError.set(
+        "Shelf names are 100 characters or fewer. This one is " + name.length + ".",
+      );
+      return;
+    }
+
     const was = shelf.name;
-    this.shelves.set(this.shelves().map((s) => (s.id === shelf.id ? { ...s, name: name } : s)));
+    this.renaming.set(true);
+    this.editError.set("");
+    const { data, error } = await api.PATCH("/shelves/{shelfId}", {
+      params: { path: { shelfId: shelf.id } },
+      body: { name },
+    });
+    this.renaming.set(false);
+
+    if (error) {
+      // AC-019: the server enforces per-user name uniqueness; surface its message.
+      this.editError.set(error.message || "That name is taken.");
+      return;
+    }
+
+    // AC-018: the renamed shelf's new name is shown in the shelves list.
+    const newName = data?.name ?? name;
+    this.shelves.set(this.shelves().map((s) => (s.id === shelf.id ? { ...s, name: newName } : s)));
     this.editingId.set(null);
-    this.editError.set('');
-    this.notice.set(was === name ? 'Name kept as ' + name + '.' : 'Renamed ' + was + ' to ' + name + '.');
+    this.editError.set("");
+    this.notice.set(
+      was === newName ? "Name kept as " + newName + "." : "Renamed " + was + " to " + newName + ".",
+    );
   }
 
   cancelRename() {
     this.editingId.set(null);
-    this.editError.set('');
+    this.editError.set("");
   }
 
   askDelete(id) {
@@ -376,30 +459,28 @@ export default class Screen extends ScreenBase {
     this.confirmingId.set(null);
     this.notice.set(
       shelf.books > 0
-        ? 'Deleted ' + shelf.name + ' and its ' + shelf.books + ' books.'
-        : 'Deleted ' + shelf.name + '.'
+        ? "Deleted " + shelf.name + " and its " + shelf.books + " books."
+        : "Deleted " + shelf.name + ".",
     );
   }
 
   openShelf(shelf) {
-    this.navigate('shelf-detail');
+    this.navigate("shelf-detail");
   }
 
-  signOut() {
-    this.navigate('sign-in');
+  async signOut() {
+    // AC-008: end the session on the server, clear it locally so no later call is sent
+    // with it, then return to sign-in regardless of whether the server call succeeded --
+    // the user asked to leave this account, so a network error must not strand them here.
+    try {
+      await api.POST("/auth/sign-out");
+    } finally {
+      clearSessionToken();
+      this.navigate("sign-in");
+    }
   }
 
   refresh() {
-    this.status.set('loading');
-    setTimeout(() => {
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      if (offline) {
-        this.status.set('error');
-        return;
-      }
-      this.status.set('ready');
-      this.stale.set(false);
-      this.lastSynced.set('09:41');
-    }, 700);
+    void this.loadShelves();
   }
 }

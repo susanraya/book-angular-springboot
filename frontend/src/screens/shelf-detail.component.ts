@@ -1,5 +1,5 @@
 // @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import { Component, signal, computed, effect } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
@@ -265,57 +265,166 @@ export default class Screen extends ScreenBase {
   MAX = 50;
   skeleton = [1, 2, 3, 4];
 
-  activeShelf = signal('s1');
+  constructor() {
+    super();
+    // AC-009: a saved URL or the back button into this screen must not show book
+    // data once the session has ended, even though the shared parent route stays
+    // active and its own guard does not run again.
+    void this.requireSession();
+  }
+
+  activeShelf = signal("s1");
   loading = signal(false);
-  lastSynced = signal('09:42');
-  status = signal('');
-  confirmId = signal('');
-  rowError = signal('');
-  editingId = signal('');
-  editTitle = signal('');
-  editAuthor = signal('');
-  editError = signal('');
-  title = signal('');
-  author = signal('');
-  errors = signal({ title: '', author: '' });
+  lastSynced = signal("09:42");
+  status = signal("");
+  confirmId = signal("");
+  rowError = signal("");
+  editingId = signal("");
+  editTitle = signal("");
+  editAuthor = signal("");
+  editError = signal("");
+  title = signal("");
+  author = signal("");
+  errors = signal({ title: "", author: "" });
 
   shelves = signal([
-    { id: 's1', name: 'To read', total: 7 },
-    { id: 's2', name: 'Reading now', total: 2 },
-    { id: 's3', name: 'Finished 2026', total: 50 },
-    { id: 's4', name: 'Borrowed from Mirjam', total: 0 }
+    { id: "s1", name: "To read", total: 7 },
+    { id: "s2", name: "Reading now", total: 2 },
+    { id: "s3", name: "Finished 2026", total: 50 },
+    { id: "s4", name: "Borrowed from Mirjam", total: 0 },
   ]);
 
   books = signal({
     s1: [
-      { id: 'b1', title: 'The Wager', author: 'David Grann', is_read: false, created: '11 Dec 2026' },
-      { id: 'b2', title: 'Orbital', author: 'Samantha Harvey', is_read: false, created: '9 Dec 2026' },
-      { id: 'b3', title: 'Tomorrow, and Tomorrow, and Tomorrow', author: 'Gabrielle Zevin', is_read: false, created: '6 Dec 2026' },
-      { id: 'b4', title: 'The Bee Sting', author: 'Paul Murray', is_read: true, created: '2 Dec 2026' },
-      { id: 'b5', title: 'The Hearing Trumpet', author: 'Leonora Carrington', is_read: false, created: '28 Nov 2026', vanished: true },
-      { id: 'b6', title: 'Piranesi', author: 'Susanna Clarke', is_read: false, created: '24 Nov 2026' },
-      { id: 'b7', title: 'Klara and the Sun', author: 'Kazuo Ishiguro', is_read: true, created: '21 Nov 2026' }
+      {
+        id: "b1",
+        title: "The Wager",
+        author: "David Grann",
+        is_read: false,
+        created: "11 Dec 2026",
+      },
+      {
+        id: "b2",
+        title: "Orbital",
+        author: "Samantha Harvey",
+        is_read: false,
+        created: "9 Dec 2026",
+      },
+      {
+        id: "b3",
+        title: "Tomorrow, and Tomorrow, and Tomorrow",
+        author: "Gabrielle Zevin",
+        is_read: false,
+        created: "6 Dec 2026",
+      },
+      {
+        id: "b4",
+        title: "The Bee Sting",
+        author: "Paul Murray",
+        is_read: true,
+        created: "2 Dec 2026",
+      },
+      {
+        id: "b5",
+        title: "The Hearing Trumpet",
+        author: "Leonora Carrington",
+        is_read: false,
+        created: "28 Nov 2026",
+        vanished: true,
+      },
+      {
+        id: "b6",
+        title: "Piranesi",
+        author: "Susanna Clarke",
+        is_read: false,
+        created: "24 Nov 2026",
+      },
+      {
+        id: "b7",
+        title: "Klara and the Sun",
+        author: "Kazuo Ishiguro",
+        is_read: true,
+        created: "21 Nov 2026",
+      },
     ],
     s2: [
-      { id: 'b8', title: 'Demon Copperhead', author: 'Barbara Kingsolver', is_read: false, created: '8 Dec 2026' },
-      { id: 'b9', title: 'Shrines of Gaiety', author: 'Kate Atkinson', is_read: false, created: '1 Dec 2026' }
+      {
+        id: "b8",
+        title: "Demon Copperhead",
+        author: "Barbara Kingsolver",
+        is_read: false,
+        created: "8 Dec 2026",
+      },
+      {
+        id: "b9",
+        title: "Shrines of Gaiety",
+        author: "Kate Atkinson",
+        is_read: false,
+        created: "1 Dec 2026",
+      },
     ],
     s3: [
-      { id: 'b10', title: 'Trust', author: 'Hernan Diaz', is_read: true, created: '10 Dec 2026' },
-      { id: 'b11', title: 'North Woods', author: 'Daniel Mason', is_read: true, created: '4 Dec 2026' },
-      { id: 'b12', title: 'Chain-Gang All-Stars', author: 'Nana Kwame Adjei-Brenyah', is_read: true, created: '27 Nov 2026' },
-      { id: 'b13', title: 'The Vaster Wilds', author: 'Lauren Groff', is_read: true, created: '19 Nov 2026' },
-      { id: 'b14', title: 'Birnam Wood', author: 'Eleanor Catton', is_read: true, created: '12 Nov 2026' },
-      { id: 'b15', title: 'Small Things Like These', author: 'Claire Keegan', is_read: true, created: '5 Nov 2026' },
-      { id: 'b16', title: 'Lessons in Chemistry', author: 'Bonnie Garmus', is_read: false, created: '30 Oct 2026' },
-      { id: 'b17', title: 'The Covenant of Water', author: 'Abraham Verghese', is_read: true, created: '22 Oct 2026' }
+      { id: "b10", title: "Trust", author: "Hernan Diaz", is_read: true, created: "10 Dec 2026" },
+      {
+        id: "b11",
+        title: "North Woods",
+        author: "Daniel Mason",
+        is_read: true,
+        created: "4 Dec 2026",
+      },
+      {
+        id: "b12",
+        title: "Chain-Gang All-Stars",
+        author: "Nana Kwame Adjei-Brenyah",
+        is_read: true,
+        created: "27 Nov 2026",
+      },
+      {
+        id: "b13",
+        title: "The Vaster Wilds",
+        author: "Lauren Groff",
+        is_read: true,
+        created: "19 Nov 2026",
+      },
+      {
+        id: "b14",
+        title: "Birnam Wood",
+        author: "Eleanor Catton",
+        is_read: true,
+        created: "12 Nov 2026",
+      },
+      {
+        id: "b15",
+        title: "Small Things Like These",
+        author: "Claire Keegan",
+        is_read: true,
+        created: "5 Nov 2026",
+      },
+      {
+        id: "b16",
+        title: "Lessons in Chemistry",
+        author: "Bonnie Garmus",
+        is_read: false,
+        created: "30 Oct 2026",
+      },
+      {
+        id: "b17",
+        title: "The Covenant of Water",
+        author: "Abraham Verghese",
+        is_read: true,
+        created: "22 Oct 2026",
+      },
     ],
-    s4: []
+    s4: [],
   });
 
-  shelf = computed(() => this.shelves().find((s) => s.id === this.activeShelf()) || this.shelves()[0]);
+  shelf = computed(
+    () => this.shelves().find((s) => s.id === this.activeShelf()) || this.shelves()[0],
+  );
   rows = computed(() => this.books()[this.activeShelf()] || []);
-  shelfTabs = computed(() => this.shelves().map((s) => ({ value: s.id, key: s.id, label: s.name })));
+  shelfTabs = computed(() =>
+    this.shelves().map((s) => ({ value: s.id, key: s.id, label: s.name })),
+  );
   isFull = computed(() => this.shelf().total >= this.MAX);
   remaining = computed(() => Math.max(0, this.MAX - this.shelf().total));
   truncated = computed(() => this.shelf().total > this.rows().length);
@@ -323,23 +432,27 @@ export default class Screen extends ScreenBase {
 
   resetOnShelfChange = effect(() => {
     this.activeShelf();
-    this.title.set('');
-    this.author.set('');
-    this.errors.set({ title: '', author: '' });
-    this.status.set('');
-    this.confirmId.set('');
-    this.editingId.set('');
-    this.rowError.set('');
+    this.title.set("");
+    this.author.set("");
+    this.errors.set({ title: "", author: "" });
+    this.status.set("");
+    this.confirmId.set("");
+    this.editingId.set("");
+    this.rowError.set("");
   });
 
   get hairline() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 32%, transparent)';
+    return "color-mix(in srgb, " + this.brand.neutralColor + " 32%, transparent)";
   }
   get surface() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 7%, ' + this.brand.backgroundColor + ')';
+    return (
+      "color-mix(in srgb, " + this.brand.neutralColor + " 7%, " + this.brand.backgroundColor + ")"
+    );
   }
   get skeletonTint() {
-    return 'color-mix(in srgb, ' + this.brand.neutralColor + ' 20%, ' + this.brand.backgroundColor + ')';
+    return (
+      "color-mix(in srgb, " + this.brand.neutralColor + " 20%, " + this.brand.backgroundColor + ")"
+    );
   }
 
   setRows(list) {
@@ -350,80 +463,110 @@ export default class Screen extends ScreenBase {
 
   bumpTotal(delta) {
     const id = this.activeShelf();
-    this.shelves.set(this.shelves().map((s) => (s.id === id ? Object.assign({}, s, { total: Math.max(0, s.total + delta) }) : s)));
+    this.shelves.set(
+      this.shelves().map((s) =>
+        s.id === id ? Object.assign({}, s, { total: Math.max(0, s.total + delta) }) : s,
+      ),
+    );
   }
 
   addBook() {
     const t = this.title().trim();
     const a = this.author().trim();
-    this.status.set('');
+    this.status.set("");
     this.errors.set({
-      title: t ? '' : 'Enter the title. A book needs one.',
-      author: a ? '' : 'Enter the author. A book needs one.'
+      title: t ? "" : "Enter the title. A book needs one.",
+      author: a ? "" : "Enter the author. A book needs one.",
     });
     if (!t || !a || this.isFull()) return;
-    const book = { id: 'b' + Date.now(), title: t, author: a, is_read: false, created: 'Just now', isNew: true };
+    const book = {
+      id: "b" + Date.now(),
+      title: t,
+      author: a,
+      is_read: false,
+      created: "Just now",
+      isNew: true,
+    };
     this.setRows([book].concat(this.rows()));
     this.bumpTotal(1);
-    this.title.set('');
-    this.author.set('');
-    this.status.set('Added ' + t + ' by ' + a + ' to ' + this.shelf().name + ', not read.');
+    this.title.set("");
+    this.author.set("");
+    this.status.set("Added " + t + " by " + a + " to " + this.shelf().name + ", not read.");
   }
 
   toggleRead(book) {
-    if (book.vanished) { this.rowError.set(book.id); return; }
-    this.rowError.set('');
-    this.setRows(this.rows().map((b) => (b.id === book.id ? Object.assign({}, b, { is_read: !b.is_read, isNew: false }) : b)));
-    this.status.set(book.title + ' is now marked ' + (book.is_read ? 'not read' : 'read') + '.');
+    if (book.vanished) {
+      this.rowError.set(book.id);
+      return;
+    }
+    this.rowError.set("");
+    this.setRows(
+      this.rows().map((b) =>
+        b.id === book.id ? Object.assign({}, b, { is_read: !b.is_read, isNew: false }) : b,
+      ),
+    );
+    this.status.set(book.title + " is now marked " + (book.is_read ? "not read" : "read") + ".");
   }
 
   startEdit(book) {
-    if (book.vanished) { this.rowError.set(book.id); return; }
-    this.confirmId.set('');
-    this.rowError.set('');
-    this.editError.set('');
+    if (book.vanished) {
+      this.rowError.set(book.id);
+      return;
+    }
+    this.confirmId.set("");
+    this.rowError.set("");
+    this.editError.set("");
     this.editTitle.set(book.title);
     this.editAuthor.set(book.author);
     this.editingId.set(book.id);
   }
 
   cancelEdit() {
-    this.editingId.set('');
-    this.editError.set('');
+    this.editingId.set("");
+    this.editError.set("");
   }
 
   saveEdit(book) {
     const t = this.editTitle().trim();
     const a = this.editAuthor().trim();
     if (!t || !a) {
-      this.editError.set('Both the title and the author are required. Your changes are still here.');
+      this.editError.set(
+        "Both the title and the author are required. Your changes are still here.",
+      );
       return;
     }
-    this.setRows(this.rows().map((b) => (b.id === book.id ? Object.assign({}, b, { title: t, author: a, isNew: false }) : b)));
-    this.editingId.set('');
-    this.editError.set('');
-    this.status.set('Saved ' + t + ' by ' + a + '.');
+    this.setRows(
+      this.rows().map((b) =>
+        b.id === book.id ? Object.assign({}, b, { title: t, author: a, isNew: false }) : b,
+      ),
+    );
+    this.editingId.set("");
+    this.editError.set("");
+    this.status.set("Saved " + t + " by " + a + ".");
   }
 
   askDelete(book) {
-    if (book.vanished) { this.rowError.set(book.id); return; }
-    this.editingId.set('');
-    this.rowError.set('');
+    if (book.vanished) {
+      this.rowError.set(book.id);
+      return;
+    }
+    this.editingId.set("");
+    this.rowError.set("");
     this.confirmId.set(book.id);
   }
 
   deleteBook(book) {
     this.setRows(this.rows().filter((b) => b.id !== book.id));
     this.bumpTotal(-1);
-    this.confirmId.set('');
-    this.status.set('Deleted ' + book.title + ' from ' + this.shelf().name + '.');
+    this.confirmId.set("");
+    this.status.set("Deleted " + book.title + " from " + this.shelf().name + ".");
   }
 
   dropRow(book) {
     this.setRows(this.rows().filter((b) => b.id !== book.id));
     this.bumpTotal(-1);
-    this.rowError.set('');
-    this.status.set('Removed ' + book.title + ' from the list. It was already gone.');
+    this.rowError.set("");
+    this.status.set("Removed " + book.title + " from the list. It was already gone.");
   }
 
   refresh() {
@@ -431,12 +574,12 @@ export default class Screen extends ScreenBase {
     this.loading.set(true);
     setTimeout(() => {
       this.loading.set(false);
-      this.lastSynced.set('just now');
+      this.lastSynced.set("just now");
     }, 700);
   }
 
   focusTitle() {
-    const el = document.getElementById('book-title');
+    const el = document.getElementById("book-title");
     if (el) el.focus();
   }
 }

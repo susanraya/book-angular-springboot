@@ -1,8 +1,9 @@
 // @ts-nocheck -- generated from the approved design under its plain-JavaScript contract; not hand-written TypeScript.
-/* eslint-disable @typescript-eslint/no-unused-vars */
+
 import { Component, signal, computed } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
+import { api } from "@/api/client";
 import { ScreenBase } from "@/lib/screen-base";
 import { UI_KIT } from "@/lib/ui";
 const template = `
@@ -48,22 +49,18 @@ const template = `
             <ui-icon name="CheckCircle" class="h-6 w-6" aria-hidden="true"></ui-icon>
             <h2 uiCardTitle class="mt-4 text-[21px]" [style.font-family]="brand.fontHeading">Account created</h2>
             <p class="mt-2 text-[14px] leading-relaxed" [style.color]="brand.neutralColor">
-              You are signed in as <span class="font-medium" [style.color]="brand.primaryColor">{{ createdEmail() }}</span>.
-              Your first shelf is waiting to be named.
+              Your account for <span class="font-medium" [style.color]="brand.primaryColor">{{ createdEmail() }}</span> is ready.
+              Sign in to start using it.
             </p>
             <ul class="mt-6 space-y-2 text-[13px]" [style.color]="brand.neutralColor">
               <li class="flex gap-2">
                 <ui-icon name="Check" class="mt-[2px] h-4 w-4 shrink-0" aria-hidden="true"></ui-icon>
                 <span>Your password was stored only as a salted hash. It is never shown or sent back.</span>
               </li>
-              <li class="flex gap-2">
-                <ui-icon name="Clock" class="mt-[2px] h-4 w-4 shrink-0" aria-hidden="true"></ui-icon>
-                <span>This session ends after {{ sessionDays() }} days without activity, then you sign in again.</span>
-              </li>
             </ul>
             <button uiButton class="mt-6 min-h-[44px] w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--ring)]"
                     [style.background-color]="brand.primaryColor" [style.color]="brand.backgroundColor"
-                    (click)="navigate('shelves')">Go to my shelves</button>
+                    (click)="navigate('sign-in')">Go to sign in</button>
           </div>
         } @else {
           <div uiCardHeader class="p-6 pb-0">
@@ -222,94 +219,108 @@ const template = `
   template,
 })
 export default class Screen extends ScreenBase {
-  email = signal('');
-  password = signal('');
+  email = signal("");
+  password = signal("");
   keepSignedIn = signal(true);
   showPassword = signal(false);
   pending = signal(false);
   done = signal(false);
-  createdEmail = signal('');
-  emailError = signal('');
+  createdEmail = signal("");
+  emailError = signal("");
   emailTaken = signal(false);
-  passwordError = signal('');
-  formError = signal('');
+  passwordError = signal("");
+  formError = signal("");
   sessionDays = signal(14);
 
   segments = [1, 2, 3];
 
-  registered = ['jonas.hald@posteo.de', 'mira.okafor@runbox.com', 'ingrid.sato@posteo.net'];
-
   preview = [
-    { title: 'Piranesi', author: 'Susanna Clarke', added: '9 Dec', read: false },
-    { title: 'The Wager', author: 'David Grann', added: '2 Dec', read: true },
-    { title: 'Tomorrow, and Tomorrow, and Tomorrow', author: 'Gabrielle Zevin', added: '24 Nov', read: true }
+    { title: "Piranesi", author: "Susanna Clarke", added: "9 Dec", read: false },
+    { title: "The Wager", author: "David Grann", added: "2 Dec", read: true },
+    {
+      title: "Tomorrow, and Tomorrow, and Tomorrow",
+      author: "Gabrielle Zevin",
+      added: "24 Nov",
+      read: true,
+    },
   ];
 
   strength = computed(() => {
     const value = this.password();
-    if (!value.length) return { score: 0, label: 'Strength shows once you type' };
+    if (!value.length) return { score: 0, label: "Strength shows once you type" };
     let score = 0;
     if (value.length >= 10) score = score + 1;
     if (value.length >= 14) score = score + 1;
     if (/[^A-Za-z]/.test(value) && /[A-Za-z]/.test(value)) score = score + 1;
-    if (value.length < 10) return { score: 0, label: 'Too short to accept' };
-    if (score <= 1) return { score: 1, label: 'Workable' };
-    if (score === 2) return { score: 2, label: 'Good' };
-    return { score: 3, label: 'Strong' };
+    if (value.length < 10) return { score: 0, label: "Too short to accept" };
+    if (score <= 1) return { score: 1, label: "Workable" };
+    if (score === 2) return { score: 2, label: "Good" };
+    return { score: 3, label: "Strong" };
   });
 
   get hairline() {
-    return 'color-mix(in srgb, ' + this.brand.primaryColor + ' 14%, transparent)';
+    return "color-mix(in srgb, " + this.brand.primaryColor + " 14%, transparent)";
   }
 
   get tint() {
-    return 'color-mix(in srgb, ' + this.brand.primaryColor + ' 5%, transparent)';
+    return "color-mix(in srgb, " + this.brand.primaryColor + " 5%, transparent)";
   }
 
-  submit() {
+  async submit() {
     if (this.pending()) return;
     const address = this.email().trim();
     const secret = this.password();
 
-    this.emailError.set('');
-    this.passwordError.set('');
-    this.formError.set('');
+    this.emailError.set("");
+    this.passwordError.set("");
+    this.formError.set("");
     this.emailTaken.set(false);
 
     let valid = true;
 
     if (!address) {
-      this.emailError.set('Enter the email address you want to sign in with.');
-      valid = false;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(address)) {
-      this.emailError.set('Check this address. It needs the shape name@domain.com.');
+      this.emailError.set("Enter the email address you want to sign in with.");
       valid = false;
     }
 
     if (!secret) {
-      this.passwordError.set('Choose a password. Nothing else is needed to sign up.');
-      valid = false;
-    } else if (secret.length < 10) {
-      this.passwordError.set('Use at least 10 characters. Yours has ' + secret.length + '.');
-      valid = false;
-    } else if (address && secret.toLowerCase() === address.toLowerCase()) {
-      this.passwordError.set('Pick a password that is not your email address.');
+      this.passwordError.set("Choose a password. Nothing else is needed to sign up.");
       valid = false;
     }
 
     if (!valid) return;
 
     this.pending.set(true);
-    setTimeout(() => {
-      this.pending.set(false);
-      if (this.registered.indexOf(address.toLowerCase()) > -1) {
+    const { error, response } = await api.POST("/auth/sign-up", {
+      body: { email: address, password: secret },
+    });
+    this.pending.set(false);
+
+    if (error) {
+      if (response.status === 409) {
         this.emailTaken.set(true);
-        this.emailError.set('That email is already in use.');
-        this.formError.set('The account was not created: an account already uses that email. Everything you typed is still here.');
+        this.emailError.set(error.message || "That email is already in use.");
+        this.formError.set(
+          "The account was not created: an account already uses that email. Everything you typed is still here.",
+        );
         return;
       }
-      this.createdEmail.set(address);
-      this.done.set(true);
-    }, 800);
+
+      const message = error.message || "The account was not created. Check the form and try again.";
+      if (/email/i.test(message)) {
+        this.emailError.set(message);
+      } else if (/password/i.test(message)) {
+        this.passwordError.set(message);
+      } else {
+        this.formError.set(message);
+      }
+      return;
+    }
+
+    this.createdEmail.set(address);
+    this.done.set(true);
+    // AC-011: the plain-text password has done its job once the account is created; it
+    // is never kept in memory, logged, or shown after this point.
+    this.password.set("");
   }
 }
