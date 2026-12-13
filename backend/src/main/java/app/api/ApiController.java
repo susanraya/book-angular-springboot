@@ -153,12 +153,15 @@ public class ApiController {
       responseCode = "401",
       description = "A valid session is required.",
       content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "404",
+      description = "The shelf does not exist, or is not owned by the signed-in user.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
   @GetMapping("/shelves/{shelfId}/books")
-  public Map<String, String> getShelvesByShelfidBooks(
+  public List<BookResponse> getShelvesByShelfidBooks(
       @RequestHeader(value = "Authorization", required = false) String authorization,
       @PathVariable("shelfId") String shelfId) {
-    authService.requireUser(authorization);
-    return Stubs.notImplemented("GET /shelves/{shelfId}/books");
+    throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
   }
 
   /** Add a book (title and author required) as not-read; enforces the per-shelf limit. */
