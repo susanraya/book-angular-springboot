@@ -197,9 +197,20 @@ public class ApiController {
 
   /** Permanently delete an owned book. */
   @Operation(operationId = "delete_books_by_bookid", summary = "Permanently delete an owned book.")
+  @ApiResponse(
+      responseCode = "401",
+      description = "A valid session is required.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ApiResponse(
+      responseCode = "404",
+      description = "The book does not exist, or is not owned by the signed-in user.",
+      content = @Content(schema = @Schema(implementation = ApiError.class)))
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/books/{bookId}")
-  public Map<String, String> deleteBooksByBookid(@PathVariable("bookId") String bookId) {
-    return Stubs.notImplemented("DELETE /books/{bookId}");
+  public void deleteBooksByBookid(
+      @RequestHeader(value = "Authorization", required = false) String authorization,
+      @PathVariable("bookId") String bookId) {
+    throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED);
   }
 
   /**
